@@ -26,4 +26,24 @@ public final class Strings {
         }
         return text.substring(0, kept) + ELLIPSIS;
     }
+
+    /// Replaces every run of whitespace, line breaks included, with one space.
+    public static String collapseWhitespace(String text) {
+        StringBuilder collapsed = new StringBuilder(text.length());
+        boolean inWhitespace = false;
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (Character.isWhitespace(c)) {
+                if (inWhitespace == false) {
+                    collapsed.append(' ');
+                }
+                inWhitespace = true;
+            }
+            else {
+                collapsed.append(c);
+                inWhitespace = false;
+            }
+        }
+        return collapsed.toString();
+    }
 }

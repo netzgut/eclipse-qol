@@ -157,6 +157,25 @@ class QolCodeMiningProviderTest {
     }
 
     @Test
+    void treatsASourceReadingPastTheTextAsOutdatedWithoutLogging() throws Exception {
+        // ARRANGE
+        Platform.addLogListener(this.logListener);
+        // what a source does when the text changed after the AST was built: an offset of the AST is past its end
+        FixedSource outdated = new FixedSource(settings -> true, ast -> {
+            throw new StringIndexOutOfBoundsException("begin 0, end 900, length 120");
+        });
+        register(outdated);
+
+        // ACT
+        open("outdated", SOURCE);
+        JavaEditorFixture.waitUntil(() -> outdated.calls.get() > 0, TIMEOUT);
+        JavaEditorFixture.spin(500);
+
+        // ASSERT
+        assertEquals(List.of(), this.logged);
+    }
+
+    @Test
     void showsTheTooltipWhileTheMouseIsOverALineEndHint() throws Exception {
         // ARRANGE
         register(new FixedSource(settings -> true, ast -> List.of(lineEnd("the tooltip"))));
@@ -270,7 +289,7 @@ class QolCodeMiningProviderTest {
         }
 
         @Override
-        public List<Hint> hints(CompilationUnit ast, Settings settings) {
+        public List<Hint> hints(CompilationUnit ast, String source, Settings settings) {
             this.calls.incrementAndGet();
             return this.hints.apply(ast);
         }

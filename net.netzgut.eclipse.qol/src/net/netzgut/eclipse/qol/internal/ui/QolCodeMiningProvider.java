@@ -52,7 +52,9 @@ public final class QolCodeMiningProvider extends AbstractCodeMiningProvider {
         if (sources.isEmpty() || root == null || document == null) {
             return CompletableFuture.completedFuture(List.of());
         }
-        return CompletableFuture.supplyAsync(() -> minings(root, document, editor, sources, settings, monitor));
+        // Read here, with the request: the AST is the one JDT built from this text
+        String source = document.get();
+        return CompletableFuture.supplyAsync(() -> minings(root, document, source, editor, sources, settings, monitor));
     }
 
     private static List<HintSource> enabledSources(Settings settings) {
@@ -78,6 +80,7 @@ public final class QolCodeMiningProvider extends AbstractCodeMiningProvider {
 
     private List<ICodeMining> minings(ITypeRoot root,
                                       IDocument document,
+                                      String source,
                                       @Nullable ITextEditor editor,
                                       List<HintSource> sources,
                                       Settings settings,
@@ -89,9 +92,13 @@ public final class QolCodeMiningProvider extends AbstractCodeMiningProvider {
             if (ast == null || monitor.isCanceled()) {
                 return List.of();
             }
+            if (HintSource.isBuiltFrom(ast, source) == false) {
+                // typed while the AST was built; the editor asks again after the next reconcile
+                return List.of();
+            }
             List<ICodeMining> minings = new ArrayList<>();
-            for (HintSource source : sources) {
-                for (Hint hint : hints(source, ast, settings)) {
+            for (HintSource feature : sources) {
+                for (Hint hint : hints(feature, ast, source, settings)) {
                     addMining(minings, hint, document, editor);
                 }
             }
@@ -104,15 +111,19 @@ public final class QolCodeMiningProvider extends AbstractCodeMiningProvider {
     }
 
     /// The hints of one source. A failing source is logged and skipped, so the others still show.
-    private static List<Hint> hints(HintSource source, CompilationUnit ast, Settings settings) {
+    private static List<Hint> hints(HintSource feature, CompilationUnit ast, String source, Settings settings) {
         try {
-            return source.hints(ast, settings);
+            return feature.hints(ast, source, settings);
         }
         catch (CancellationException | OperationCanceledException e) {
             throw e;
         }
+        catch (IndexOutOfBoundsException e) {
+            // An offset of the AST past the text: it changed in an edit of the same length. The next request fits.
+            return List.of();
+        }
         catch (RuntimeException e) {
-            LOG.error("Hints of " + source.getClass().getName() + " failed", e);
+            LOG.error("Hints of " + feature.getClass().getName() + " failed", e);
             return List.of();
         }
     }
