@@ -1,0 +1,13 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: Eclipse QoL Tests
+Bundle-SymbolicName: net.netzgut.eclipse.qol.tests
+Bundle-Version: 0.1.0.qualifier
+Bundle-Vendor: Netzgut GmbH
+Automatic-Module-Name: net.netzgut.eclipse.qol.tests
+Bundle-RequiredExecutionEnvironment: JavaSE-25
+Fragment-Host: net.netzgut.eclipse.qol
+Import-Package: org.jspecify.annotations;version="[1.0.0,2.0.0)",
+ org.junit.jupiter.api;version="[5.0.0,7.0.0)",
+ org.junit.jupiter.params;version="[5.0.0,7.0.0)",
+ org.junit.jupiter.params.provider;version="[5.0.0,7.0.0)"
