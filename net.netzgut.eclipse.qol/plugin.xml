@@ -1,4 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?eclipse version="3.4"?>
 <plugin>
+
+   <!-- One provider for every hint. JDT's own "Enable code minings" switch gates it; our switches are checked inside,
+        because enabledWhen is not evaluated again when our preferences change. -->
+   <extension point="org.eclipse.ui.workbench.texteditor.codeMiningProviders">
+      <codeMiningProvider
+            class="net.netzgut.eclipse.qol.internal.ui.QolCodeMiningProvider"
+            id="net.netzgut.eclipse.qol.codeMiningProvider"
+            label="Eclipse QoL">
+         <enabledWhen>
+            <and>
+               <with variable="editor">
+                  <instanceof value="org.eclipse.jdt.internal.ui.javaeditor.JavaEditor"/>
+               </with>
+               <with variable="editorInput">
+                  <adapt type="org.eclipse.core.resources.IFile">
+                     <test property="org.eclipse.core.resources.contentTypeId" value="org.eclipse.jdt.core.javaSource"/>
+                  </adapt>
+               </with>
+            </and>
+         </enabledWhen>
+      </codeMiningProvider>
+   </extension>
+
+   <extension point="org.eclipse.ui.preferencePages">
+      <page
+            category="org.eclipse.jdt.ui.preferences.JavaEditorPreferencePage"
+            class="net.netzgut.eclipse.qol.internal.ui.QolPreferencePage"
+            id="net.netzgut.eclipse.qol.preferences"
+            name="Quality of Life">
+      </page>
+   </extension>
+
+   <extension point="org.eclipse.core.runtime.preferences">
+      <initializer class="net.netzgut.eclipse.qol.internal.ui.PreferenceInitializer"/>
+   </extension>
+
 </plugin>
