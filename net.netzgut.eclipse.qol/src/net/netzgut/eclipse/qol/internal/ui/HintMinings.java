@@ -2,6 +2,11 @@ package net.netzgut.eclipse.qol.internal.ui;
 
 import java.util.function.Consumer;
 
+import org.eclipse.core.runtime.ILog;
+import org.eclipse.jdt.core.IJavaElement;
+import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.jdt.core.JavaModelException;
+import org.eclipse.jdt.ui.JavaUI;
 import org.eclipse.jface.text.BadLocationException;
 import org.eclipse.jface.text.IDocument;
 import org.eclipse.jface.text.Position;
@@ -12,6 +17,7 @@ import org.eclipse.jface.text.codemining.LineEndCodeMining;
 import org.eclipse.jface.text.codemining.LineHeaderCodeMining;
 import org.eclipse.swt.custom.StyledText;
 import org.eclipse.swt.events.MouseEvent;
+import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.texteditor.ITextEditor;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
@@ -22,6 +28,8 @@ import net.netzgut.eclipse.qol.internal.core.Hint;
 /// Turns a [Hint] into the code mining that draws it.
 @NullMarked
 final class HintMinings {
+
+    private static final ILog LOG = ILog.of(HintMinings.class);
 
     /// Separates a line end label from the code before it.
     private static final String LINE_END_GAP = " ";
@@ -51,7 +59,21 @@ final class HintMinings {
         }
         return switch (click) {
             case Click.GoTo goTo -> event -> editor.selectAndReveal(goTo.offset(), 0);
+            case Click.OpenType openType -> event -> openType(openType.handle());
         };
+    }
+
+    private static void openType(String handle) {
+        IJavaElement element = JavaCore.create(handle);
+        if (element == null) {
+            return;
+        }
+        try {
+            JavaUI.openInEditor(element);
+        }
+        catch (PartInitException | JavaModelException e) {
+            LOG.error("Cannot open " + handle, e);
+        }
     }
 
     private static @Nullable Consumer<MouseEvent> showTooltip(Hint hint) {

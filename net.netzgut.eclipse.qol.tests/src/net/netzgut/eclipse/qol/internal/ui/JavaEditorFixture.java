@@ -3,6 +3,7 @@ package net.netzgut.eclipse.qol.internal.ui;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 import org.eclipse.core.resources.IFile;
@@ -28,6 +29,7 @@ import org.eclipse.swt.graphics.ImageData;
 import org.eclipse.swt.graphics.ImageLoader;
 import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Event;
 import org.eclipse.ui.IEditorPart;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.PlatformUI;
@@ -53,6 +55,11 @@ final class JavaEditorFixture implements AutoCloseable {
 
     /// Creates project `name` with `src/p/Foo.java` holding `source`, and opens it.
     static JavaEditorFixture open(String name, String source) throws CoreException {
+        return open(name, source, Map.of());
+    }
+
+    /// As [#open(String, String)], with more files in package `p`, by simple file name.
+    static JavaEditorFixture open(String name, String source, Map<String, String> moreFiles) throws CoreException {
         IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(name);
         project.create(null);
         project.open(null);
@@ -69,6 +76,11 @@ final class JavaEditorFixture implements AutoCloseable {
         IFolder bin = project.getFolder("bin");
         javaProject.setRawClasspath(new IClasspathEntry[] { sourceEntry, jreEntry }, bin.getFullPath(), null);
 
+        for (var more : moreFiles.entrySet()) {
+            IFile moreFile = src.getFile("p/" + more.getKey());
+            byte[] moreContent = more.getValue().getBytes(StandardCharsets.UTF_8);
+            moreFile.create(new ByteArrayInputStream(moreContent), true, null);
+        }
         IFile file = src.getFile("p/Foo.java");
         byte[] content = source.getBytes(StandardCharsets.UTF_8);
         file.create(new ByteArrayInputStream(content), true, null);
@@ -117,6 +129,27 @@ final class JavaEditorFixture implements AutoCloseable {
         waitUntil(() -> false, millis);
     }
 
+    /// Moves the mouse to `x`, `y` in display coordinates, coming from two pixels to the left.
+    static void moveMouse(int x, int y) {
+        post(SWT.MouseMove, x - 2, y, 0);
+        post(SWT.MouseMove, x, y, 0);
+    }
+
+    /// Clicks the left button where the mouse is.
+    static void click() {
+        post(SWT.MouseDown, 0, 0, 1);
+        post(SWT.MouseUp, 0, 0, 1);
+    }
+
+    private static void post(int type, int x, int y, int button) {
+        Event event = new Event();
+        event.type = type;
+        event.x = x;
+        event.y = y;
+        event.button = button;
+        Display.getCurrent().post(event);
+    }
+
     /// Saves the whole screen as PNG under `target/`, for a look by eye.
     static void screenshot(String name) {
         Display display = Display.getCurrent();
@@ -133,7 +166,7 @@ final class JavaEditorFixture implements AutoCloseable {
 
     @Override
     public void close() throws CoreException {
-        this.editor.getSite().getPage().closeEditor(this.editor, false);
+        this.editor.getSite().getPage().closeAllEditors(false);
         this.project.delete(true, true, null);
     }
 }

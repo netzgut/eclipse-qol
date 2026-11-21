@@ -7,13 +7,15 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.jspecify.annotations.NullMarked;
 
 import net.netzgut.eclipse.qol.internal.core.BraceHints;
+import net.netzgut.eclipse.qol.internal.core.ChainHints;
 import net.netzgut.eclipse.qol.internal.core.HintSource;
+import net.netzgut.eclipse.qol.internal.core.VarHints;
 
 /// The features that produce hints, in the order their hints are drawn at one place.
 @NullMarked
 final class HintSources {
 
-    private static final List<HintSource> FEATURES = List.of(new BraceHints());
+    private static final List<HintSource> FEATURES = List.of(new BraceHints(), new ChainHints(), new VarHints());
 
     /// Sources a test adds, so the provider can be checked without a real feature.
     private static final List<HintSource> TEST_SOURCES = new CopyOnWriteArrayList<>();

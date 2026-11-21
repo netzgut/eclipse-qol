@@ -25,4 +25,18 @@ final class Parsing {
         parser.setSource(source.toCharArray());
         return (CompilationUnit) parser.createAST(null);
     }
+
+    /// Parses `source` as `Foo.java` with bindings resolved against the running JDK.
+    static CompilationUnit parseWithBindings(String source) {
+        ASTParser parser = ASTParser.newParser(AST.getJLSLatest());
+        Map<String, String> options = JavaCore.getOptions();
+        JavaCore.setComplianceOptions(JavaCore.latestSupportedJavaVersion(), options);
+        parser.setCompilerOptions(options);
+        parser.setKind(ASTParser.K_COMPILATION_UNIT);
+        parser.setEnvironment(new String[0], new String[0], null, true);
+        parser.setUnitName("Foo.java");
+        parser.setResolveBindings(true);
+        parser.setSource(source.toCharArray());
+        return (CompilationUnit) parser.createAST(null);
+    }
 }
