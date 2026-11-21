@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
@@ -72,6 +73,19 @@ final class JavaEditorFixture implements AutoCloseable {
                                   String source,
                                   Map<String, String> moreFiles,
                                   List<IClasspathEntry> extraEntries) throws CoreException {
+        Map<String, String> files = new LinkedHashMap<>(moreFiles);
+        files.put(fileName, source);
+        IProject project = createProject(name, files, extraEntries);
+        IFile file = project.getFile("src/p/" + fileName);
+
+        IWorkbenchPage page = PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage();
+        IEditorPart editor = IDE.openEditor(page, file, JavaUI.ID_CU_EDITOR);
+        return new JavaEditorFixture(project, editor);
+    }
+
+    /// Creates Java project `name` with `files` in `src/p`, by simple file name, and `extraEntries` on the classpath.
+    static IProject createProject(String name, Map<String, String> files, List<IClasspathEntry> extraEntries)
+        throws CoreException {
         IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(name);
         project.create(null);
         project.open(null);
@@ -90,18 +104,12 @@ final class JavaEditorFixture implements AutoCloseable {
         entries.addAll(extraEntries);
         javaProject.setRawClasspath(entries.toArray(IClasspathEntry[]::new), bin.getFullPath(), null);
 
-        for (var more : moreFiles.entrySet()) {
-            IFile moreFile = src.getFile("p/" + more.getKey());
-            byte[] moreContent = more.getValue().getBytes(StandardCharsets.UTF_8);
-            moreFile.create(new ByteArrayInputStream(moreContent), true, null);
+        for (var file : files.entrySet()) {
+            IFile created = src.getFile("p/" + file.getKey());
+            byte[] content = file.getValue().getBytes(StandardCharsets.UTF_8);
+            created.create(new ByteArrayInputStream(content), true, null);
         }
-        IFile file = src.getFile("p/" + fileName);
-        byte[] content = source.getBytes(StandardCharsets.UTF_8);
-        file.create(new ByteArrayInputStream(content), true, null);
-
-        IWorkbenchPage page = PlatformUI.getWorkbench().getActiveWorkbenchWindow().getActivePage();
-        IEditorPart editor = IDE.openEditor(page, file, JavaUI.ID_CU_EDITOR);
-        return new JavaEditorFixture(project, editor);
+        return project;
     }
 
     /// The number of code mining annotations in the viewer, from every provider.
