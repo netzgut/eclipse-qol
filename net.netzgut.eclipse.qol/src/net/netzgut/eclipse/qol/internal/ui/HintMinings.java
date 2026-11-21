@@ -60,6 +60,7 @@ final class HintMinings {
         return switch (click) {
             case Click.GoTo goTo -> event -> editor.selectAndReveal(goTo.offset(), 0);
             case Click.OpenType openType -> event -> openType(openType.handle());
+            case Click.Launch launch -> event -> TestLaunches.launch(launch.handle(), launch.mode());
         };
     }
 

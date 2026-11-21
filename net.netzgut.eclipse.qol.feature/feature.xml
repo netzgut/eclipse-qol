@@ -29,6 +29,7 @@
 
    <requires>
       <import plugin="org.eclipse.jdt.ui"/>
+      <import plugin="org.eclipse.jdt.junit"/>
    </requires>
 
    <plugin

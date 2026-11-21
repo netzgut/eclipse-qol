@@ -2,7 +2,9 @@ package net.netzgut.eclipse.qol.internal.ui;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
 
@@ -60,6 +62,16 @@ final class JavaEditorFixture implements AutoCloseable {
 
     /// As [#open(String, String)], with more files in package `p`, by simple file name.
     static JavaEditorFixture open(String name, String source, Map<String, String> moreFiles) throws CoreException {
+        return open(name, "Foo.java", source, moreFiles, List.of());
+    }
+
+    /// Creates project `name` with `src/p/<fileName>` holding `source`, more files in package `p`, and
+    /// `extraEntries` on the classpath, and opens the main file.
+    static JavaEditorFixture open(String name,
+                                  String fileName,
+                                  String source,
+                                  Map<String, String> moreFiles,
+                                  List<IClasspathEntry> extraEntries) throws CoreException {
         IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(name);
         project.create(null);
         project.open(null);
@@ -74,14 +86,16 @@ final class JavaEditorFixture implements AutoCloseable {
         IClasspathEntry sourceEntry = JavaCore.newSourceEntry(src.getFullPath());
         IClasspathEntry jreEntry = JavaRuntime.getDefaultJREContainerEntry();
         IFolder bin = project.getFolder("bin");
-        javaProject.setRawClasspath(new IClasspathEntry[] { sourceEntry, jreEntry }, bin.getFullPath(), null);
+        List<IClasspathEntry> entries = new ArrayList<>(List.of(sourceEntry, jreEntry));
+        entries.addAll(extraEntries);
+        javaProject.setRawClasspath(entries.toArray(IClasspathEntry[]::new), bin.getFullPath(), null);
 
         for (var more : moreFiles.entrySet()) {
             IFile moreFile = src.getFile("p/" + more.getKey());
             byte[] moreContent = more.getValue().getBytes(StandardCharsets.UTF_8);
             moreFile.create(new ByteArrayInputStream(moreContent), true, null);
         }
-        IFile file = src.getFile("p/Foo.java");
+        IFile file = src.getFile("p/" + fileName);
         byte[] content = source.getBytes(StandardCharsets.UTF_8);
         file.create(new ByteArrayInputStream(content), true, null);
 

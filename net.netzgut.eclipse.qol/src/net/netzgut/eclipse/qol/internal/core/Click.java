@@ -11,4 +11,7 @@ public sealed interface Click {
 
     /// Opens the Java element with the handle identifier `handle`, a type.
     record OpenType(String handle) implements Click {}
+
+    /// Launches the JUnit test with the handle identifier `handle`, a method or a class, in launch mode `mode`.
+    record Launch(String handle, String mode) implements Click {}
 }

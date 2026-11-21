@@ -27,6 +27,18 @@ public final class Strings {
         return text.substring(0, kept) + ELLIPSIS;
     }
 
+    /// `text` without any whitespace, so that reformatting does not change it.
+    public static String withoutWhitespace(String text) {
+        StringBuilder kept = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char c = text.charAt(i);
+            if (Character.isWhitespace(c) == false) {
+                kept.append(c);
+            }
+        }
+        return kept.toString();
+    }
+
     /// Replaces every run of whitespace, line breaks included, with one space.
     public static String collapseWhitespace(String text) {
         StringBuilder collapsed = new StringBuilder(text.length());

@@ -91,6 +91,8 @@
           <!-- A real workbench on its UI thread: the tests open Java editors and wait for their code minings -->
           <useUIHarness>true</useUIHarness>
           <useUIThread>true</useUIThread>
+          <!-- org.eclipse.jdt.junit brings JUnit 4 onto the test classpath, which throws off Tycho's provider detection -->
+          <providerHint>junit6</providerHint>
           <argLine>${ui.test.vmargs}</argLine>
         </configuration>
       </plugin>
