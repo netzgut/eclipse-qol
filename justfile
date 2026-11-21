@@ -19,6 +19,10 @@ default:
 build *maven_args:
     mvn clean verify {{maven_args}}
 
+# Retake the README screenshots in docs/images from the sample code in ReadmeScreenshotsTest
+screenshots *maven_args:
+    QOL_SCREENSHOTS=true mvn verify -Dtest=ReadmeScreenshotsTest {{maven_args}}
+
 # Set the version of all modules, e.g. `just set-version 0.2.0-SNAPSHOT`
 set-version version:
     mvn -q org.eclipse.tycho:tycho-versions-plugin:set-version -DnewVersion={{version}}
