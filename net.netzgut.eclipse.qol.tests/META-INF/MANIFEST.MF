@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: Eclipse QoL Tests
 Bundle-SymbolicName: net.netzgut.eclipse.qol.tests
-Bundle-Version: 0.1.0.qualifier
+Bundle-Version: 0.2.0.qualifier
 Bundle-Vendor: Netzgut GmbH
 Automatic-Module-Name: net.netzgut.eclipse.qol.tests
 Bundle-RequiredExecutionEnvironment: JavaSE-25
