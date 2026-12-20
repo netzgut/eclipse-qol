@@ -4,8 +4,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.jdt.core.ITypeRoot;
 import org.eclipse.jdt.ui.JavaUI;
-import org.eclipse.jface.text.ITextOperationTarget;
-import org.eclipse.jface.text.source.ISourceViewerExtension5;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.ui.IEditorInput;
 import org.eclipse.ui.IEditorPart;
@@ -66,9 +64,11 @@ public final class MiningRefresher {
         if (root == null) {
             return;
         }
-        ITextOperationTarget target = editor.getAdapter(ITextOperationTarget.class);
-        if (target instanceof ISourceViewerExtension5 viewer) {
-            viewer.updateCodeMinings();
+        if (DeferredMinings.isActive(editor) == false) {
+            // Keeps its hints until it is activated, instead of losing them now, see DeferredMinings
+            DeferredMinings.defer(editor);
+            return;
         }
+        DeferredMinings.updateCodeMinings(editor);
     }
 }

@@ -188,7 +188,10 @@ final class JavaEditorFixture implements AutoCloseable {
 
     @Override
     public void close() throws CoreException {
-        this.editor.getSite().getPage().closeAllEditors(false);
+        IWorkbenchPage page = this.editor.getSite().getPage();
+        if (page != null) { // null once another fixture closed all editors
+            page.closeAllEditors(false);
+        }
         this.project.delete(true, true, null);
     }
 }

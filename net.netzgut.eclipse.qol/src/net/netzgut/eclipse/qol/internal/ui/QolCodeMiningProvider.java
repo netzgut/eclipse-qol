@@ -54,6 +54,17 @@ public final class QolCodeMiningProvider extends AbstractCodeMiningProvider {
         }
         // Read here, with the request: the AST is the one JDT built from this text
         String source = document.get();
+        if (editor != null && DeferredMinings.isActive(editor) == false) {
+            // JDT would parse the whole file for an inactive editor, see DeferredMinings. Its last hints stay
+            // while its text is unchanged, as JDT asks inactive editors too, and an empty answer clears them.
+            DeferredMinings.defer(editor);
+            List<Hint> lastHints = DeferredMinings.lastHints(editor, source);
+            List<ICodeMining> minings = new ArrayList<>();
+            for (Hint hint : lastHints) {
+                addMining(minings, hint, document, editor);
+            }
+            return CompletableFuture.completedFuture(minings);
+        }
         return CompletableFuture.supplyAsync(() -> minings(root, document, source, editor, sources, settings, monitor));
     }
 
@@ -96,11 +107,17 @@ public final class QolCodeMiningProvider extends AbstractCodeMiningProvider {
                 // typed while the AST was built; the editor asks again after the next reconcile
                 return List.of();
             }
-            List<ICodeMining> minings = new ArrayList<>();
+            List<Hint> allHints = new ArrayList<>();
             for (HintSource feature : sources) {
-                for (Hint hint : hints(feature, ast, source, settings)) {
-                    addMining(minings, hint, document, editor);
-                }
+                List<Hint> featureHints = hints(feature, ast, source, settings);
+                allHints.addAll(featureHints);
+            }
+            if (editor != null) {
+                DeferredMinings.remember(editor, source, allHints);
+            }
+            List<ICodeMining> minings = new ArrayList<>();
+            for (Hint hint : allHints) {
+                addMining(minings, hint, document, editor);
             }
             return minings;
         }

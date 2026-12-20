@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -13,6 +15,7 @@ import java.util.function.Predicate;
 import org.eclipse.core.runtime.ILogListener;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Platform;
+import org.eclipse.jdt.core.IJavaElement;
 import org.eclipse.jdt.core.dom.CompilationUnit;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.swt.SWT;
@@ -58,6 +61,7 @@ class QolCodeMiningProviderTest {
     private final List<IStatus>      logged   = new ArrayList<>();
     private final ILogListener       logListener = (status, plugin) -> this.logged.add(status);
     private @Nullable JavaEditorFixture fixture;
+    private @Nullable JavaEditorFixture other;
 
     @AfterEach
     void cleanUp() throws Exception {
@@ -68,6 +72,10 @@ class QolCodeMiningProviderTest {
         JavaEditorFixture opened = this.fixture;
         if (opened != null) {
             opened.close();
+        }
+        JavaEditorFixture openedOther = this.other;
+        if (openedOther != null) {
+            openedOther.close();
         }
         IPreferenceStore store = Activator.preferences();
         store.setToDefault(Preferences.CHAIN_HINTS);
@@ -229,6 +237,55 @@ class QolCodeMiningProviderTest {
         assertTrue(moved, "caret at " + fixture.text.getCaretOffset() + ", expected " + METHOD_OFFSET);
     }
 
+    @Test
+    void keepsTheHintsOfAnInactiveEditorWithoutComputingThemOnARefresh() throws Exception {
+        // ARRANGE
+        ProjectCountingSource source = new ProjectCountingSource();
+        register(source);
+        JavaEditorFixture inactive = open("refresh-inactive", SOURCE);
+        JavaEditorFixture.waitUntil(() -> inactive.miningCount() == 3, TIMEOUT);
+        JavaEditorFixture active = openOther("refresh-active", SOURCE);
+        JavaEditorFixture.waitUntil(() -> active.miningCount() == 3, TIMEOUT);
+        int inactiveCalls = source.callsFor("refresh-inactive");
+        int activeCalls = source.callsFor("refresh-active");
+
+        // ACT
+        MiningRefresher.refreshOpenEditors();
+        JavaEditorFixture.waitUntil(() -> source.callsFor("refresh-active") > activeCalls, TIMEOUT);
+        JavaEditorFixture.spin(1_000);
+
+        // ASSERT
+        assertEquals(List.of(inactiveCalls, 3),
+                     List.of(source.callsFor("refresh-inactive"), inactive.miningCount()));
+    }
+
+    @Test
+    void computesTheHintsOfAnInactiveEditorWhenItIsActivated() throws Exception {
+        // ARRANGE
+        ProjectCountingSource source = new ProjectCountingSource();
+        register(source);
+        JavaEditorFixture first = open("activate-first", SOURCE);
+        JavaEditorFixture.waitUntil(() -> first.miningCount() == 3, TIMEOUT);
+        JavaEditorFixture second = openOther("activate-second", SOURCE);
+        JavaEditorFixture.waitUntil(() -> second.miningCount() == 3, TIMEOUT);
+        MiningRefresher.refreshOpenEditors();
+        JavaEditorFixture.spin(1_000);
+        int callsBefore = source.callsFor("activate-first");
+
+        // ACT
+        first.editor.getSite().getPage().activate(first.editor);
+        boolean computed = JavaEditorFixture.waitUntil(() -> source.callsFor("activate-first") > callsBefore, TIMEOUT);
+
+        // ASSERT
+        assertTrue(computed, "the activated editor's hints were not computed again");
+    }
+
+    private JavaEditorFixture openOther(String name, String source) throws Exception {
+        JavaEditorFixture opened = JavaEditorFixture.open(name, source);
+        this.other = opened;
+        return opened;
+    }
+
     private void register(HintSource source) {
         this.sources.add(source);
         HintSources.addForTest(source);
@@ -268,6 +325,31 @@ class QolCodeMiningProviderTest {
         event.x = x;
         event.y = y;
         Display.getCurrent().post(event);
+    }
+
+    /// Returns [#allPlacements()], and counts how often it is asked per project.
+    private static final class ProjectCountingSource implements HintSource {
+
+        private final Map<String, Integer> calls = new ConcurrentHashMap<>();
+
+        int callsFor(String project) {
+            return this.calls.getOrDefault(project, 0);
+        }
+
+        @Override
+        public boolean isEnabled(Settings settings) {
+            return true;
+        }
+
+        @Override
+        public List<Hint> hints(CompilationUnit ast, String source, Settings settings) {
+            IJavaElement element = ast.getJavaElement();
+            if (element != null) {
+                String project = element.getJavaProject().getElementName();
+                this.calls.merge(project, 1, Integer::sum);
+            }
+            return allPlacements();
+        }
     }
 
     /// Returns what `hints` computes, and counts how often it is asked.
